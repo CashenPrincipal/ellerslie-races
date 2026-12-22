@@ -2,53 +2,82 @@ name: Update Odds Data
 
 on:
   schedule:
-    # Every 6 hours from Dec 20–25 NZDT (UTC+13), i.e. UTC Dec 19–24
-    # 6-hourly: 00:00, 06:00, 12:00, 18:00 UTC
-    - cron: '0 0,6,12,18 * * *'
-
-    # Every 15 mins on Dec 25 UTC (= Dec 26 NZDT) from 22:00 UTC Dec 25
-    # (= 11:00am NZDT Dec 26) through 09:00 UTC Dec 26 (= 10:00pm NZDT)
-    - cron: '*/15 22-23 25 12 *'   # 22:00–23:59 UTC Dec 25
-    - cron: '*/15 0-9  26 12 *'    # 00:00–09:00 UTC Dec 26
-
-  workflow_dispatch:  # allow manual trigger
+    - cron: '0 0,6,12,18 * * *'       # Every 6h until Boxing Day
+    - cron: '*/15 22-23 25 12 *'       # Every 15min from 11am NZDT Boxing Day
+    - cron: '*/15 0-9  26 12 *'        # Every 15min until 10pm NZDT Boxing Day
+  workflow_dispatch:
 
 jobs:
   update-odds:
     runs-on: ubuntu-latest
-
     permissions:
       contents: write
 
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Fetch NZ horse racing odds
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: |
-          # Get available horse racing sports keys first
-          SPORTS=$(curl -s "https://api.the-odds-api.com/v4/sports/?apiKey=${ODDS_API_KEY}&all=true")
-          echo "Sports response: $SPORTS" | head -c 500
+          python3 << 'PYEOF'
+          import urllib.request, json, os, sys
 
-          # Fetch AU/NZ horse racing odds (TAB NZ is in the au region)
-          ODDS=$(curl -s \
-            "https://api.the-odds-api.com/v4/sports/horse_racing/odds/?apiKey=${ODDS_API_KEY}&regions=au&markets=h2h,outrights&oddsFormat=decimal")
+          api_key = os.environ["ODDS_API_KEY"]
 
-          if echo "$ODDS" | grep -q '"error_code"'; then
-            echo "API error: $ODDS"
-            exit 1
-          fi
+          # Step 1: get all sport keys, find horse racing ones
+          url = f"https://api.the-odds-api.com/v4/sports/?apiKey={api_key}&all=true"
+          with urllib.request.urlopen(url) as r:
+              sports = json.load(r)
 
-          # Write to data file
-          echo "$ODDS" > data/live-odds.json
+          horse_keys = [
+              s["key"] for s in sports
+              if "horse" in s.get("key","").lower()
+              or "horse" in s.get("group","").lower()
+              or "horse" in s.get("title","").lower()
+          ]
+          print(f"Horse racing sport keys found: {horse_keys}")
 
-          # Write metadata
-          echo "{\"updated\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"source\": \"the-odds-api.com\"}" > data/odds-meta.json
+          if not horse_keys:
+              print("No horse racing sports found. Writing empty file.")
+              with open("data/live-odds.json", "w") as f:
+                  json.dump([], f)
+              with open("data/odds-meta.json", "w") as f:
+                  json.dump({"updated": None, "source": "the-odds-api.com", "events": 0, "note": "no horse racing in season"}, f)
+              sys.exit(0)
 
-          echo "Odds updated. Response preview:"
-          cat data/live-odds.json | head -c 300
+          # Step 2: fetch odds for each key, AU region (includes TAB NZ)
+          all_events = []
+          for key in horse_keys:
+              url = (
+                  f"https://api.the-odds-api.com/v4/sports/{key}/odds/"
+                  f"?apiKey={api_key}&regions=au&markets=h2h&oddsFormat=decimal"
+              )
+              try:
+                  with urllib.request.urlopen(url) as r:
+                      events = json.load(r)
+                  if isinstance(events, list):
+                      print(f"{key}: {len(events)} events")
+                      all_events.extend(events)
+                  else:
+                      print(f"{key}: skipped — {events.get('message','unknown error')}")
+              except Exception as e:
+                  print(f"{key}: error — {e}")
+
+          import datetime
+          with open("data/live-odds.json", "w") as f:
+              json.dump(all_events, f)
+          with open("data/odds-meta.json", "w") as f:
+              json.dump({
+                  "updated": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+                  "source": "the-odds-api.com",
+                  "events": len(all_events)
+              }, f)
+
+          print(f"Done. {len(all_events)} total events saved.")
+          for e in all_events[:3]:
+              print(f"  {e.get('sport_title','?')} | {e.get('home_team','?')}")
+          PYEOF
 
       - name: Commit and push
         run: |
