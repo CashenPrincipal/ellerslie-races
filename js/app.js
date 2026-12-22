@@ -69,6 +69,7 @@ document.querySelectorAll('.tab').forEach(btn => {
     btn.classList.add('active');
     document.getElementById(btn.dataset.tab).classList.add('active');
     if (btn.dataset.tab === 'odds') renderOdds();
+    if (btn.dataset.tab === 'bets') renderBets();
   });
 });
 
@@ -130,6 +131,7 @@ function renderAll() {
   renderRaces();
   renderFields();
   renderOdds();
+  renderBets();
   renderFormSelect();
   renderNews();
 }
@@ -423,7 +425,83 @@ function renderHorseForm(horse) {
     </div>`;
 }
 
-// ── News ──────────────────────────────────────────────────────
+// ── Bets Tab ──────────────────────────────────────────────────
+// For each race pick top 3 horses by score, show WIN / PLACE / TRIFECTA cards
+function renderBets() {
+  const el = document.getElementById('bets-list');
+  if (!races.length) { el.innerHTML = '<p class="loading-state">Loading…</p>'; return; }
+
+  el.innerHTML = races.map(r => {
+    const runners = fields[r.id] || [];
+    if (!runners.length) return '';
+
+    // Score all runners and sort best first
+    const scored = runners
+      .map(h => ({ ...h, score: scoreHorse(h, formData[h.name] || []) }))
+      .sort((a, b) => b.score - a.score);
+
+    const top3 = scored.slice(0, 3);
+    if (!top3.length) return '';
+
+    // WIN recommendation: highest score
+    const winPick = top3[0];
+    // PLACE recommendation: best value (high score + longer odds = overlay)
+    const placePick = [...top3].sort((a,b) => (b.score * b.odds) - (a.score * a.odds))[0];
+    // TRIFECTA: top 3 by score
+    const trifectaHorses = top3.map(h => `${h.no}. ${h.name}`).join(' → ');
+
+    const betCard = (type, color, icon, horse, reason, extraHtml) => `
+      <div style="background:var(--card2);border:1px solid ${color}33;border-radius:10px;padding:12px 14px;margin-bottom:8px">
+        <div style="font-size:9px;font-weight:800;letter-spacing:1.2px;color:${color};margin-bottom:4px">${icon} ${type}</div>
+        <div style="font-size:15px;font-weight:800;color:#fff">${horse}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${reason}</div>
+        ${extraHtml || ''}
+      </div>`;
+
+    const winCard = betCard(
+      'WIN', '#f5c842', '🥇',
+      `${winPick.no}. ${winPick.name}`,
+      `Score ${winPick.score}/100 · $${winPick.odds.toFixed(2)} win · B${winPick.barrier} · ${winPick.jockey}`,
+      `<div style="margin-top:8px;font-size:11px;color:var(--muted)">Back this horse to win outright.</div>`
+    );
+
+    const placeCard = betCard(
+      'PLACE', '#30d158', '🎯',
+      `${placePick.no}. ${placePick.name}`,
+      `Score ${placePick.score}/100 · $${placePick.place_odds.toFixed(2)} place · B${placePick.barrier} · ${placePick.jockey}`,
+      `<div style="margin-top:8px;font-size:11px;color:var(--muted)">Finish 1st, 2nd or 3rd — lower risk.</div>`
+    );
+
+    const trifectaCard = `
+      <div style="background:var(--card2);border:1px solid #bf5af233;border-radius:10px;padding:12px 14px;margin-bottom:8px">
+        <div style="font-size:9px;font-weight:800;letter-spacing:1.2px;color:#bf5af2;margin-bottom:4px">🔀 TRIFECTA BOX</div>
+        <div style="font-size:13px;font-weight:700;color:#fff">${top3.map(h => `${h.no}. ${h.name}`).join(', ')}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">Box these 3 horses in any order for 1st, 2nd, 3rd.</div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          ${top3.map(h => `<span style="font-size:10px;font-weight:700;background:rgba(191,90,242,0.1);color:#bf5af2;padding:3px 8px;border-radius:5px">#${h.no} $${h.odds.toFixed(2)}</span>`).join('')}
+        </div>
+      </div>`;
+
+    return `
+      <div class="race-card">
+        <div class="race-card-header" onclick="toggleCard(this)">
+          <div class="race-num">R${r.id}</div>
+          <div class="race-info">
+            <div class="race-name">${r.name}</div>
+            <div class="race-sub">${r.time} · ${r.distance}</div>
+          </div>
+          <span class="chevron">▾</span>
+        </div>
+        <div class="collapsible-body" style="padding:10px 12px">
+          ${winCard}
+          ${placeCard}
+          ${trifectaCard}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+
 function renderNews() {
   const items = [
     { tag: 'TIP', title: 'Verry Elleegant dominant in final trial', body: 'The champion mare worked brilliantly over 1400m. Trainer Pete Clouston confident of a big Boxing Day run. Suggested bet: WIN.', link: 'https://www.tab.co.nz/racing' },
