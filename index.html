@@ -37,14 +37,29 @@
     </div>
   </header>
 
-  <!-- Best Bet Card -->
+  <!-- Bet Record Card -->
   <div class="best-bet-section">
     <div class="best-bet-card">
-      <div class="best-bet-label">⭐ BEST BET OF THE DAY</div>
-      <div class="best-bet-horse" id="bb-horse">Loading…</div>
-      <div class="best-bet-meta" id="bb-meta"></div>
-      <div class="best-bet-reason" id="bb-reason"></div>
-      <div class="best-bet-odds" id="bb-odds"></div>
+      <div class="best-bet-label">📊 BET RECOMMENDATION RECORD</div>
+      <div id="bet-record" style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap">
+        <div class="bet-stat" id="stat-win">
+          <div class="bet-stat-num" id="stat-win-num">0</div>
+          <div class="bet-stat-label">WINS</div>
+        </div>
+        <div class="bet-stat bet-stat-loss" id="stat-loss">
+          <div class="bet-stat-num" id="stat-loss-num">0</div>
+          <div class="bet-stat-label">LOSSES</div>
+        </div>
+        <div class="bet-stat bet-stat-pending" id="stat-pending">
+          <div class="bet-stat-num" id="stat-pending-num">0</div>
+          <div class="bet-stat-label">PENDING</div>
+        </div>
+        <div class="bet-stat bet-stat-strike" id="stat-strike">
+          <div class="bet-stat-num" id="stat-strike-num">—</div>
+          <div class="bet-stat-label">STRIKE %</div>
+        </div>
+      </div>
+      <div id="bet-record-rows" style="margin-top:12px"></div>
     </div>
   </div>
 

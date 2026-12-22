@@ -127,7 +127,7 @@ function patchFieldsWithLiveOdds() {
 }
 
 function renderAll() {
-  renderBestBet();
+  renderBetRecord();
   renderRaces();
   renderOdds();
   renderBets();
@@ -170,19 +170,58 @@ function updateCountdown() {
 }
 setInterval(updateCountdown, 1000);
 
-// ── Best Bet ──────────────────────────────────────────────────
-function renderBestBet() {
-  const pick = bestBetOfDay();
-  if (!pick) return;
-  const bt = betType(pick.odds, pick.score);
-  document.getElementById('bb-horse').textContent = pick.name;
-  document.getElementById('bb-meta').textContent =
-    `Race ${pick.race.id} · ${pick.race.name} · ${pick.race.time} · Barrier ${pick.barrier}`;
-  document.getElementById('bb-reason').innerHTML =
-    `${bt.desc} Score: ${pick.score}/100`;
-  document.getElementById('bb-odds').innerHTML =
-    `$${pick.odds.toFixed(2)} WIN &nbsp;·&nbsp; <span style="font-size:12px;opacity:0.8">Bet type: <span style="color:${bt.color}">${bt.label}</span></span>`;
+// ── Bet Record ────────────────────────────────────────────────
+// Each record: { raceId, horse, betType, odds, result: 'win'|'loss'|'pending' }
+function loadBetRecord() {
+  try { return JSON.parse(localStorage.getItem('ellerslie_bets') || '[]'); } catch { return []; }
 }
+function saveBetRecord(records) {
+  localStorage.setItem('ellerslie_bets', JSON.stringify(records));
+}
+
+function renderBetRecord() {
+  let records = loadBetRecord();
+
+  // Auto-populate with today's picks if empty (all pending until race day)
+  if (!records.length && races.length) {
+    records = races.map(r => {
+      const pick = topPickPerRace(r.id);
+      if (!pick) return null;
+      const bt = betType(pick.odds, pick.score);
+      return { raceId: r.id, raceName: r.name, raceTime: r.time, horse: pick.name, betType: bt.label, odds: pick.odds, result: 'pending' };
+    }).filter(Boolean);
+    saveBetRecord(records);
+  }
+
+  const wins    = records.filter(r => r.result === 'win').length;
+  const losses  = records.filter(r => r.result === 'loss').length;
+  const pending = records.filter(r => r.result === 'pending').length;
+  const strike  = (wins + losses) > 0 ? Math.round((wins / (wins + losses)) * 100) + '%' : '—';
+
+  document.getElementById('stat-win-num').textContent     = wins;
+  document.getElementById('stat-loss-num').textContent    = losses;
+  document.getElementById('stat-pending-num').textContent = pending;
+  document.getElementById('stat-strike-num').textContent  = strike;
+
+  document.getElementById('bet-record-rows').innerHTML = records.map((rec, i) => `
+    <div class="bet-record-row">
+      <span class="bet-record-result res-${rec.result === 'pending' ? 'pend' : rec.result}">${rec.result.toUpperCase()}</span>
+      <span style="flex:1;font-weight:600">${rec.horse}</span>
+      <span style="color:var(--muted)">R${rec.raceId} · ${rec.betType} · $${rec.odds.toFixed(2)}</span>
+      <span style="display:flex;gap:4px">
+        <button onclick="markBet(${i},'win')"  style="background:#30d15822;color:#30d158;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer">W</button>
+        <button onclick="markBet(${i},'loss')" style="background:#ff453a22;color:#ff453a;border:none;border-radius:4px;padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer">L</button>
+      </span>
+    </div>
+  `).join('');
+}
+
+function markBet(index, result) {
+  const records = loadBetRecord();
+  if (records[index]) { records[index].result = result; saveBetRecord(records); renderBetRecord(); }
+}
+
+
 
 // ── Races ─────────────────────────────────────────────────────
 function renderRaces() {

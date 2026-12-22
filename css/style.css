@@ -614,6 +614,61 @@ body {
 }
 .horse-info-btn:active { opacity: 0.7; }
 
+/* ── Bet Record Stats ── */
+.bet-stat {
+  flex: 1;
+  min-width: 60px;
+  background: rgba(48,209,88,0.1);
+  border: 1px solid rgba(48,209,88,0.25);
+  border-radius: 10px;
+  padding: 10px 8px;
+  text-align: center;
+}
+.bet-stat-loss {
+  background: rgba(255,69,58,0.1);
+  border-color: rgba(255,69,58,0.25);
+}
+.bet-stat-pending {
+  background: rgba(255,159,10,0.1);
+  border-color: rgba(255,159,10,0.25);
+}
+.bet-stat-strike {
+  background: rgba(245,200,66,0.1);
+  border-color: rgba(245,200,66,0.25);
+}
+.bet-stat-num {
+  font-size: 22px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+}
+.bet-stat-label {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  margin-top: 3px;
+  text-transform: uppercase;
+}
+.bet-record-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+.bet-record-result {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.res-win  { background: rgba(48,209,88,0.15);  color: #30d158; }
+.res-loss { background: rgba(255,69,58,0.1);   color: #ff453a; }
+.res-pend { background: rgba(255,159,10,0.1);  color: #ff9f0a; }
+
 /* ── Powered by footer ── */
 .powered-by {
   text-align: center;
