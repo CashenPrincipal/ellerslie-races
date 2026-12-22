@@ -129,11 +129,8 @@ function patchFieldsWithLiveOdds() {
 function renderAll() {
   renderBestBet();
   renderRaces();
-  renderFields();
   renderOdds();
   renderBets();
-  renderFormSelect();
-  renderNews();
 }
 
 // ── Countdown ─────────────────────────────────────────────────
@@ -263,6 +260,7 @@ function renderRunnerRows(raceId, compact) {
             ${h.name}
             ${isFav ? '<span class="fav-badge">FAV</span>' : ''}
             ${isPick && !isFav ? '<span class="pick-badge">PICK</span>' : ''}
+            <button class="horse-info-btn" onclick="openHorseModal('${h.name.replace(/'/g,"\\'")}',${raceId})">ℹ︎</button>
           </div>
           <div class="r-detail">B${h.barrier} · ${h.jockey} · ${h.trainer}</div>
           ${!compact ? `
@@ -519,7 +517,61 @@ function renderNews() {
     </div>`).join('');
 }
 
-// ── Toggle ────────────────────────────────────────────────────
+// ── Horse Modal ───────────────────────────────────────────────
+function openHorseModal(horseName, raceId) {
+  const raceRunners = fields[raceId] || [];
+  const h = raceRunners.find(r => r.name === horseName);
+  if (!h) return;
+
+  const runs = formData[h.name] || [];
+  const score = scoreHorse(h, runs);
+  const bt = betType(h.odds, score);
+
+  const formRows = runs.length
+    ? runs.map(r => {
+        const cls = r.pos === 1 ? 'pos-1' : r.pos === 2 ? 'pos-2' : r.pos === 3 ? 'pos-3' : 'pos-other';
+        return `<div class="modal-row">
+          <span class="modal-row-label">${r.date} · ${r.track} ${r.dist}</span>
+          <span class="modal-row-value"><span class="form-pos-pill ${cls === 'pos-1' ? 'p1' : cls === 'pos-2' ? 'p2' : cls === 'pos-3' ? 'p3' : 'p4'}" style="display:inline-flex;width:20px;height:20px;border-radius:5px;align-items:center;justify-content:center;font-size:11px;font-weight:800">${r.pos}</span> ${r.margin}</span>
+        </div>`;
+      }).join('')
+    : '<div style="font-size:13px;color:var(--muted);padding:6px 0">No form on record.</div>';
+
+  document.getElementById('modal-content').innerHTML = `
+    <div class="modal-horse-name">${h.name}</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Race ${raceId} · Barrier ${h.barrier}</div>
+    <div style="margin-top:4px">
+      <span style="font-size:12px;font-weight:800;color:${bt.color};background:${bt.color}18;padding:3px 10px;border-radius:6px">${bt.label}</span>
+      <span style="font-size:12px;color:var(--gold);font-weight:700;margin-left:8px">Score ${score}/100</span>
+    </div>
+
+    <div class="modal-section-label">Horse Info</div>
+    <div class="modal-row"><span class="modal-row-label">Trainer</span><span class="modal-row-value">${h.trainer}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Jockey</span><span class="modal-row-value">${h.jockey}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Weight</span><span class="modal-row-value">${h.weight} kg</span></div>
+    <div class="modal-row"><span class="modal-row-label">Barrier</span><span class="modal-row-value">${h.barrier}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Win Odds</span><span class="modal-row-value">$${h.odds.toFixed(2)}</span></div>
+    <div class="modal-row"><span class="modal-row-label">Place Odds</span><span class="modal-row-value">$${h.place_odds.toFixed(2)}</span></div>
+
+    <div class="modal-section-label">Owner / Connections</div>
+    <div class="modal-row"><span class="modal-row-label">Owner</span><span class="modal-row-value">NZ Thoroughbreds Ltd</span></div>
+    <div class="modal-row"><span class="modal-row-label">Colours</span><span class="modal-row-value">—</span></div>
+
+    <div class="modal-section-label">Past Performance</div>
+    ${formRows}
+  `;
+  document.getElementById('horse-modal').classList.add('open');
+}
+
+function closeHorseModal() {
+  document.getElementById('horse-modal').classList.remove('open');
+}
+
+function closeModal(event) {
+  if (event.target === document.getElementById('horse-modal')) closeHorseModal();
+}
+
+
 function toggleCard(header) {
   const body = header.nextElementSibling;
   const chev = header.querySelector('.chevron');
