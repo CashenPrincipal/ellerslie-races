@@ -138,14 +138,13 @@ function renderAll() {
 function updateCountdown() {
   if (!races.length) return;
   const now = new Date();
-  const raceDay = new Date('2026-12-26');
-  raceDay.setFullYear(now.getFullYear(), now.getMonth(), now.getDate()); // demo: use today
 
+  // All races are on Boxing Day 2026-12-26 NZDT (UTC+13)
+  // Build race times in NZ local time by using a fixed date string
   let nextRace = null;
   for (const r of races) {
-    const [h, m] = r.time.split(':').map(Number);
-    const raceTime = new Date(now);
-    raceTime.setHours(h, m, 0, 0);
+    // "2026-12-26T{time}:00+13:00" gives the exact NZ race time
+    const raceTime = new Date(`2026-12-26T${r.time}:00+13:00`);
     if (raceTime > now) { nextRace = { race: r, time: raceTime }; break; }
   }
 
@@ -153,16 +152,22 @@ function updateCountdown() {
   const raceEl = document.getElementById('countdown-race');
   if (!nextRace) {
     el.textContent = 'Racing complete';
-    raceEl.textContent = 'All races done for today';
+    raceEl.textContent = 'All races done for the day';
     return;
   }
 
   const diff = Math.max(0, nextRace.time - now);
-  const hh = Math.floor(diff / 3600000);
-  const mm = Math.floor((diff % 3600000) / 60000);
-  const ss = Math.floor((diff % 60000) / 1000);
-  el.textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
-  raceEl.textContent = `Race ${nextRace.race.id} · ${nextRace.race.time}`;
+  const days = Math.floor(diff / 86400000);
+  const hh   = Math.floor((diff % 86400000) / 3600000);
+  const mm   = Math.floor((diff % 3600000) / 60000);
+  const ss   = Math.floor((diff % 60000) / 1000);
+
+  if (days > 0) {
+    el.textContent = `${days}d ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  } else {
+    el.textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  }
+  raceEl.textContent = `Race ${nextRace.race.id} · ${nextRace.race.time} NZDT`;
 }
 setInterval(updateCountdown, 1000);
 
@@ -187,9 +192,8 @@ function renderRaces() {
   let nextMarked = false;
 
   el.innerHTML = races.map(r => {
-    const [h, m] = r.time.split(':').map(Number);
-    const rt = new Date(); rt.setHours(h, m, 0, 0);
-    const isNext = !nextMarked && rt > now;
+    const raceTime = new Date(`2026-12-26T${r.time}:00+13:00`);
+    const isNext = !nextMarked && raceTime > now;
     if (isNext) nextMarked = true;
 
     return `
