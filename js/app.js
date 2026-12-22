@@ -338,10 +338,12 @@ function renderOdds() {
 
   // Status bar: live or mock, with last-updated time
   let statusHtml;
-  if (oddsMeta) {
+  if (oddsMeta && oddsMeta.updated) {
     const updated = new Date(oddsMeta.updated);
     const mins = Math.round((now - updated) / 60000);
     statusHtml = `<span style="color:#30d158;font-weight:700">● LIVE</span> &nbsp;Updated ${mins < 1 ? 'just now' : mins + 'm ago'} · ${oddsMeta.source}`;
+  } else if (oddsMeta && !oddsMeta.updated) {
+    statusHtml = `<span style="color:#ff9f0a;font-weight:700">● PENDING</span> &nbsp;Race day data loads 26 Dec — mock odds shown`;
   } else {
     statusHtml = `<span style="color:#ff9f0a;font-weight:700">● MOCK</span> &nbsp;Demo data — real odds load on race day`;
   }
