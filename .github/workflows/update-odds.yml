@@ -1,0 +1,59 @@
+name: Update Odds Data
+
+on:
+  schedule:
+    # Every 6 hours from Dec 20–25 NZDT (UTC+13), i.e. UTC Dec 19–24
+    # 6-hourly: 00:00, 06:00, 12:00, 18:00 UTC
+    - cron: '0 0,6,12,18 * * *'
+
+    # Every 15 mins on Dec 25 UTC (= Dec 26 NZDT) from 22:00 UTC Dec 25
+    # (= 11:00am NZDT Dec 26) through 09:00 UTC Dec 26 (= 10:00pm NZDT)
+    - cron: '*/15 22-23 25 12 *'   # 22:00–23:59 UTC Dec 25
+    - cron: '*/15 0-9  26 12 *'    # 00:00–09:00 UTC Dec 26
+
+  workflow_dispatch:  # allow manual trigger
+
+jobs:
+  update-odds:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Fetch NZ horse racing odds
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: |
+          # Get available horse racing sports keys first
+          SPORTS=$(curl -s "https://api.the-odds-api.com/v4/sports/?apiKey=${ODDS_API_KEY}&all=true")
+          echo "Sports response: $SPORTS" | head -c 500
+
+          # Fetch AU/NZ horse racing odds (TAB NZ is in the au region)
+          ODDS=$(curl -s \
+            "https://api.the-odds-api.com/v4/sports/horse_racing/odds/?apiKey=${ODDS_API_KEY}&regions=au&markets=h2h,outrights&oddsFormat=decimal")
+
+          if echo "$ODDS" | grep -q '"error_code"'; then
+            echo "API error: $ODDS"
+            exit 1
+          fi
+
+          # Write to data file
+          echo "$ODDS" > data/live-odds.json
+
+          # Write metadata
+          echo "{\"updated\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\", \"source\": \"the-odds-api.com\"}" > data/odds-meta.json
+
+          echo "Odds updated. Response preview:"
+          cat data/live-odds.json | head -c 300
+
+      - name: Commit and push
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/live-odds.json data/odds-meta.json
+          git diff --staged --quiet || git commit -m "chore: update live odds [$(date -u +%H:%M UTC)]"
+          git push

@@ -1,6 +1,8 @@
 // Ellerslie Boxing Day Races 2026 — app.js
 
 let races = [], fields = {}, formData = {};
+let liveOdds = null;   // populated from live-odds.json if available
+let oddsMeta = null;   // { updated, source }
 
 // ── Scoring algorithm ─────────────────────────────────────────
 // Score each horse 0–100 from odds + recent form
@@ -79,11 +81,48 @@ async function loadAll() {
       fetch('./data/form.json').then(x => x.json()),
     ]);
     races = r; fields = f; formData = fm;
+
+    // Try to load live odds — silently fall back to mock if missing
+    try {
+      const [lo, lm] = await Promise.all([
+        fetch('./data/live-odds.json').then(x => x.json()),
+        fetch('./data/odds-meta.json').then(x => x.json()),
+      ]);
+      liveOdds = lo;
+      oddsMeta = lm;
+      patchFieldsWithLiveOdds();
+    } catch (_) {
+      // No live odds yet — mock data remains
+    }
+
     renderAll();
   } catch (e) {
     document.getElementById('races-list').textContent = 'Could not load data.';
     console.error(e);
   }
+}
+
+// Patch fields odds with live data from the-odds-api.com
+// The API returns events with bookmaker odds; match by horse name (fuzzy)
+function patchFieldsWithLiveOdds() {
+  if (!liveOdds || !Array.isArray(liveOdds)) return;
+  liveOdds.forEach(event => {
+    // event.home_team / away_team or outcomes contain horse names
+    const bookmaker = event.bookmakers && event.bookmakers.find(b => b.key === 'tab' || b.key === 'unibet' || b.key === 'sportsbet');
+    if (!bookmaker) return;
+    const market = bookmaker.markets && bookmaker.markets.find(m => m.key === 'h2h' || m.key === 'outrights');
+    if (!market) return;
+    market.outcomes.forEach(outcome => {
+      const horseName = outcome.name;
+      for (const raceId of Object.keys(fields)) {
+        const runner = fields[raceId].find(h => h.name.toLowerCase() === horseName.toLowerCase());
+        if (runner) {
+          runner.odds = outcome.price;
+          runner.live = true;
+        }
+      }
+    });
+  });
 }
 
 function renderAll() {
@@ -253,8 +292,17 @@ function renderRunnerRows(raceId, compact) {
 function renderOdds() {
   const el = document.getElementById('odds-list');
   const now = new Date();
-  document.getElementById('odds-time').textContent =
-    'Updated ' + now.toLocaleTimeString('en-NZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  // Status bar: live or mock, with last-updated time
+  let statusHtml;
+  if (oddsMeta) {
+    const updated = new Date(oddsMeta.updated);
+    const mins = Math.round((now - updated) / 60000);
+    statusHtml = `<span style="color:#30d158;font-weight:700">● LIVE</span> &nbsp;Updated ${mins < 1 ? 'just now' : mins + 'm ago'} · ${oddsMeta.source}`;
+  } else {
+    statusHtml = `<span style="color:#ff9f0a;font-weight:700">● MOCK</span> &nbsp;Demo data — real odds load on race day`;
+  }
+  document.getElementById('odds-time').innerHTML = statusHtml;
 
   el.innerHTML = races.map(r => {
     const runners = (fields[r.id] || []).map(h => {
