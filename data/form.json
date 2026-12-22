@@ -1,0 +1,44 @@
+{
+  "Atomic Blonde": [
+    { "date": "2026-12-06", "track": "Pukekohe", "dist": "1200m", "pos": 1, "margin": "1.2L", "jockey": "L Innes" },
+    { "date": "2026-11-15", "track": "Ellerslie", "dist": "1200m", "pos": 2, "margin": "0.8L", "jockey": "L Innes" },
+    { "date": "2026-10-25", "track": "Te Rapa", "dist": "1100m", "pos": 1, "margin": "2.0L", "jockey": "O Bosson" },
+    { "date": "2026-10-04", "track": "Ellerslie", "dist": "1200m", "pos": 3, "margin": "1.5L", "jockey": "L Innes" },
+    { "date": "2026-09-13", "track": "Hastings", "dist": "1200m", "pos": 4, "margin": "2.3L", "jockey": "C Murray" }
+  ],
+  "Pacific Thunder": [
+    { "date": "2026-12-06", "track": "Ellerslie", "dist": "1200m", "pos": 2, "margin": "1.0L", "jockey": "O Bosson" },
+    { "date": "2026-11-22", "track": "Pukekohe", "dist": "1200m", "pos": 1, "margin": "0.5L", "jockey": "O Bosson" },
+    { "date": "2026-11-01", "track": "Ellerslie", "dist": "1400m", "pos": 3, "margin": "2.1L", "jockey": "L Innes" },
+    { "date": "2026-10-11", "track": "Te Rapa", "dist": "1200m", "pos": 2, "margin": "1.3L", "jockey": "O Bosson" },
+    { "date": "2026-09-20", "track": "Hastings", "dist": "1100m", "pos": 5, "margin": "3.5L", "jockey": "J Fawcett" }
+  ],
+  "Tivaci": [
+    { "date": "2026-12-07", "track": "Ellerslie", "dist": "1600m", "pos": 1, "margin": "1.5L", "jockey": "O Bosson" },
+    { "date": "2026-11-16", "track": "Te Rapa", "dist": "1600m", "pos": 1, "margin": "2.0L", "jockey": "O Bosson" },
+    { "date": "2026-10-26", "track": "Ellerslie", "dist": "1600m", "pos": 2, "margin": "0.4L", "jockey": "O Bosson" },
+    { "date": "2026-10-05", "track": "Pukekohe", "dist": "1400m", "pos": 1, "margin": "3.1L", "jockey": "L Innes" },
+    { "date": "2026-09-14", "track": "Ellerslie", "dist": "1600m", "pos": 1, "margin": "1.8L", "jockey": "O Bosson" }
+  ],
+  "Sacred Elixir": [
+    { "date": "2026-12-07", "track": "Ellerslie", "dist": "2000m", "pos": 1, "margin": "2.5L", "jockey": "O Bosson" },
+    { "date": "2026-11-16", "track": "Te Rapa", "dist": "2000m", "pos": 1, "margin": "1.0L", "jockey": "O Bosson" },
+    { "date": "2026-10-26", "track": "Ellerslie", "dist": "2000m", "pos": 2, "margin": "0.6L", "jockey": "R Collett" },
+    { "date": "2026-10-05", "track": "Hastings", "dist": "1800m", "pos": 1, "margin": "4.0L", "jockey": "O Bosson" },
+    { "date": "2026-09-14", "track": "Ellerslie", "dist": "2000m", "pos": 3, "margin": "1.2L", "jockey": "O Bosson" }
+  ],
+  "Verry Elleegant": [
+    { "date": "2026-12-07", "track": "Ellerslie", "dist": "1400m", "pos": 1, "margin": "3.0L", "jockey": "S Weatherley" },
+    { "date": "2026-11-16", "track": "Te Rapa", "dist": "1600m", "pos": 1, "margin": "2.5L", "jockey": "S Weatherley" },
+    { "date": "2026-10-26", "track": "Ellerslie", "dist": "1400m", "pos": 1, "margin": "1.5L", "jockey": "S Weatherley" },
+    { "date": "2026-10-05", "track": "Pukekohe", "dist": "1200m", "pos": 2, "margin": "0.8L", "jockey": "O Bosson" },
+    { "date": "2026-09-14", "track": "Ellerslie", "dist": "1600m", "pos": 1, "margin": "2.0L", "jockey": "S Weatherley" }
+  ],
+  "Demonetization": [
+    { "date": "2026-12-06", "track": "Ellerslie", "dist": "1800m", "pos": 1, "margin": "1.8L", "jockey": "O Bosson" },
+    { "date": "2026-11-15", "track": "Te Rapa", "dist": "2000m", "pos": 2, "margin": "0.5L", "jockey": "O Bosson" },
+    { "date": "2026-10-25", "track": "Ellerslie", "dist": "1800m", "pos": 1, "margin": "2.2L", "jockey": "O Bosson" },
+    { "date": "2026-10-04", "track": "Hastings", "dist": "1600m", "pos": 1, "margin": "3.5L", "jockey": "L Innes" },
+    { "date": "2026-09-13", "track": "Ellerslie", "dist": "1800m", "pos": 2, "margin": "1.0L", "jockey": "O Bosson" }
+  ]
+}

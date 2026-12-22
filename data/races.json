@@ -1,0 +1,10 @@
+[
+  { "id": 1, "name": "Barfoot & Thompson Auckland Thoroughbred Racing", "distance": "1200m", "time": "12:35", "track": "Ellerslie", "class": "Maiden" },
+  { "id": 2, "name": "Stella Artois Stakes", "distance": "1600m", "time": "13:10", "track": "Ellerslie", "class": "Listed" },
+  { "id": 3, "name": "Courtesy Ford Boxing Day Stakes", "distance": "2000m", "time": "13:50", "track": "Ellerslie", "class": "Group 3" },
+  { "id": 4, "name": "Auckland Thoroughbred Racing Trophy", "distance": "1400m", "time": "14:30", "track": "Ellerslie", "class": "Open" },
+  { "id": 5, "name": "Ellerslie Classic", "distance": "2400m", "time": "15:10", "track": "Ellerslie", "class": "Group 1" },
+  { "id": 6, "name": "Summer Cup", "distance": "1800m", "time": "15:50", "track": "Ellerslie", "class": "Group 2" },
+  { "id": 7, "name": "Boxing Day Handicap", "distance": "1200m", "time": "16:30", "track": "Ellerslie", "class": "Handicap" },
+  { "id": 8, "name": "New Year's Eve Plate", "distance": "1000m", "time": "17:05", "track": "Ellerslie", "class": "Open" }
+]

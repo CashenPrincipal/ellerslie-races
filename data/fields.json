@@ -1,0 +1,54 @@
+{
+  "1": [
+    { "no": 1, "name": "Atomic Blonde", "barrier": 3, "jockey": "L Innes", "trainer": "M Walker", "weight": "57.0", "odds": 3.50, "place_odds": 1.40 },
+    { "no": 2, "name": "Pacific Thunder", "barrier": 7, "jockey": "O Bosson", "trainer": "R Lui", "weight": "57.0", "odds": 5.00, "place_odds": 1.80 },
+    { "no": 3, "name": "Kiwi Flyer", "barrier": 1, "jockey": "J Fawcett", "trainer": "K Myers", "weight": "56.5", "odds": 8.00, "place_odds": 2.40 },
+    { "no": 4, "name": "Southern Star", "barrier": 5, "jockey": "C Murray", "trainer": "T Pike", "weight": "56.0", "odds": 4.20, "place_odds": 1.60 },
+    { "no": 5, "name": "Waipuna Dream", "barrier": 2, "jockey": "S Weatherley", "trainer": "P Clouston", "weight": "55.5", "odds": 12.00, "place_odds": 3.20 }
+  ],
+  "2": [
+    { "no": 1, "name": "Tivaci", "barrier": 4, "jockey": "O Bosson", "trainer": "M Walker", "weight": "58.5", "odds": 2.80, "place_odds": 1.25 },
+    { "no": 2, "name": "Marmelo", "barrier": 2, "jockey": "L Innes", "trainer": "R Lui", "weight": "57.5", "odds": 6.00, "place_odds": 2.00 },
+    { "no": 3, "name": "Avantage", "barrier": 6, "jockey": "M Zaki", "trainer": "J Richards", "weight": "57.0", "odds": 3.60, "place_odds": 1.45 },
+    { "no": 4, "name": "Quick Tempo", "barrier": 1, "jockey": "J Fawcett", "trainer": "K Myers", "weight": "56.5", "odds": 9.00, "place_odds": 2.60 },
+    { "no": 5, "name": "Red Rush", "barrier": 8, "jockey": "C Murray", "trainer": "T Pike", "weight": "56.0", "odds": 15.00, "place_odds": 4.00 }
+  ],
+  "3": [
+    { "no": 1, "name": "Sacred Elixir", "barrier": 2, "jockey": "O Bosson", "trainer": "M Walker", "weight": "59.0", "odds": 2.20, "place_odds": 1.15 },
+    { "no": 2, "name": "Probabeel", "barrier": 5, "jockey": "R Collett", "trainer": "J Richards", "weight": "58.0", "odds": 4.00, "place_odds": 1.55 },
+    { "no": 3, "name": "Catalyst", "barrier": 3, "jockey": "L Innes", "trainer": "R Lui", "weight": "57.5", "odds": 5.50, "place_odds": 1.90 },
+    { "no": 4, "name": "Alligator Blood", "barrier": 7, "jockey": "M Zaki", "trainer": "P Clouston", "weight": "57.0", "odds": 7.00, "place_odds": 2.20 }
+  ],
+  "4": [
+    { "no": 1, "name": "Coventina Bay", "barrier": 1, "jockey": "L Innes", "trainer": "M Walker", "weight": "57.5", "odds": 3.80, "place_odds": 1.50 },
+    { "no": 2, "name": "Diamond Effort", "barrier": 4, "jockey": "O Bosson", "trainer": "R Lui", "weight": "57.0", "odds": 4.50, "place_odds": 1.70 },
+    { "no": 3, "name": "Sherwood Forest", "barrier": 6, "jockey": "J Fawcett", "trainer": "K Myers", "weight": "56.5", "odds": 6.50, "place_odds": 2.10 },
+    { "no": 4, "name": "Free Range", "barrier": 3, "jockey": "C Murray", "trainer": "T Pike", "weight": "56.0", "odds": 10.00, "place_odds": 2.80 },
+    { "no": 5, "name": "Verry Elleegant", "barrier": 8, "jockey": "S Weatherley", "trainer": "P Clouston", "weight": "55.5", "odds": 2.60, "place_odds": 1.20 }
+  ],
+  "5": [
+    { "no": 1, "name": "Ethereal Star", "barrier": 3, "jockey": "O Bosson", "trainer": "M Walker", "weight": "58.5", "odds": 3.20, "place_odds": 1.35 },
+    { "no": 2, "name": "Ocean Park", "barrier": 5, "jockey": "L Innes", "trainer": "J Richards", "weight": "58.0", "odds": 5.00, "place_odds": 1.80 },
+    { "no": 3, "name": "Mongolian Khan", "barrier": 1, "jockey": "R Collett", "trainer": "R Lui", "weight": "57.5", "odds": 4.00, "place_odds": 1.55 },
+    { "no": 4, "name": "Lucia Valentina", "barrier": 7, "jockey": "M Zaki", "trainer": "K Myers", "weight": "57.0", "odds": 8.00, "place_odds": 2.40 }
+  ],
+  "6": [
+    { "no": 1, "name": "Demonetization", "barrier": 2, "jockey": "O Bosson", "trainer": "M Walker", "weight": "59.0", "odds": 2.50, "place_odds": 1.20 },
+    { "no": 2, "name": "Fox Pharaoh", "barrier": 4, "jockey": "L Innes", "trainer": "R Lui", "weight": "58.0", "odds": 6.00, "place_odds": 2.00 },
+    { "no": 3, "name": "Pin Sec", "barrier": 6, "jockey": "J Fawcett", "trainer": "P Clouston", "weight": "57.5", "odds": 7.50, "place_odds": 2.30 },
+    { "no": 4, "name": "Rondinella", "barrier": 3, "jockey": "C Murray", "trainer": "T Pike", "weight": "57.0", "odds": 4.80, "place_odds": 1.75 }
+  ],
+  "7": [
+    { "no": 1, "name": "Quick Jack", "barrier": 5, "jockey": "S Weatherley", "trainer": "K Myers", "weight": "57.0", "odds": 5.50, "place_odds": 1.90 },
+    { "no": 2, "name": "Rocket Racer", "barrier": 2, "jockey": "O Bosson", "trainer": "M Walker", "weight": "56.5", "odds": 3.00, "place_odds": 1.30 },
+    { "no": 3, "name": "Speedy Gonzalez", "barrier": 8, "jockey": "L Innes", "trainer": "J Richards", "weight": "56.0", "odds": 8.00, "place_odds": 2.40 },
+    { "no": 4, "name": "Fast Lane", "barrier": 1, "jockey": "M Zaki", "trainer": "R Lui", "weight": "55.5", "odds": 11.00, "place_odds": 3.00 },
+    { "no": 5, "name": "Blaze Of Glory", "barrier": 4, "jockey": "J Fawcett", "trainer": "P Clouston", "weight": "55.0", "odds": 4.20, "place_odds": 1.60 }
+  ],
+  "8": [
+    { "no": 1, "name": "Bolt From Blue", "barrier": 3, "jockey": "O Bosson", "trainer": "M Walker", "weight": "57.0", "odds": 2.80, "place_odds": 1.25 },
+    { "no": 2, "name": "Zippy Zara", "barrier": 1, "jockey": "L Innes", "trainer": "R Lui", "weight": "56.5", "odds": 5.00, "place_odds": 1.80 },
+    { "no": 3, "name": "Snap Decision", "barrier": 6, "jockey": "J Fawcett", "trainer": "K Myers", "weight": "56.0", "odds": 7.00, "place_odds": 2.20 },
+    { "no": 4, "name": "Lightning Rod", "barrier": 4, "jockey": "C Murray", "trainer": "T Pike", "weight": "55.5", "odds": 9.00, "place_odds": 2.60 }
+  ]
+}
