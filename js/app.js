@@ -1,240 +1,402 @@
-// Ellerslie Boxing Day Races — app.js
+// Ellerslie Boxing Day Races 2026 — app.js
 
-const BASE = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
-  ? '.'
-  : '.';
+let races = [], fields = {}, formData = {};
 
-let races = [];
-let fields = {};
-let form = {};
-let oddsLastUpdated = null;
+// ── Scoring algorithm ─────────────────────────────────────────
+// Score each horse 0–100 from odds + recent form
+function scoreHorse(horse, runs) {
+  let score = 0;
+
+  // Odds factor: shorter odds = higher base (max 40pts)
+  if (horse.odds <= 2.0)       score += 40;
+  else if (horse.odds <= 3.5)  score += 34;
+  else if (horse.odds <= 5.0)  score += 26;
+  else if (horse.odds <= 8.0)  score += 18;
+  else if (horse.odds <= 12.0) score += 10;
+  else                          score += 4;
+
+  // Form factor: last 5 runs (max 60pts, weighted recent first)
+  const weights = [24, 16, 10, 6, 4];
+  runs.slice(0, 5).forEach((r, i) => {
+    if (r.pos === 1)      score += weights[i];
+    else if (r.pos === 2) score += weights[i] * 0.65;
+    else if (r.pos === 3) score += weights[i] * 0.35;
+  });
+
+  return Math.round(Math.min(score, 100));
+}
+
+// Recommend bet type based on odds + score
+function betType(odds, score) {
+  if (odds <= 2.5 && score >= 70)  return { label: 'WIN',       color: '#f5c842', desc: 'Strong favourite with good form — back to win.' };
+  if (odds <= 4.0 && score >= 55)  return { label: 'EACH WAY',  color: '#30d158', desc: 'Win and place covered — good each way value.' };
+  if (odds >= 8.0 && score >= 50)  return { label: 'PLACE',     color: '#64d2ff', desc: 'Value in the place market — bet to place.' };
+  if (odds >= 6.0)                  return { label: 'TRIFECTA',  color: '#bf5af2', desc: 'Include in trifectas as a roughy.' };
+  return                                   { label: 'EACH WAY',  color: '#30d158', desc: 'Each way covers both win and place.' };
+}
+
+function topPickPerRace(raceId) {
+  const runners = fields[raceId] || [];
+  if (!runners.length) return null;
+  let best = null, bestScore = -1;
+  runners.forEach(h => {
+    const runs = formData[h.name] || [];
+    const s = scoreHorse(h, runs);
+    if (s > bestScore) { bestScore = s; best = { ...h, score: s }; }
+  });
+  return best;
+}
+
+function bestBetOfDay() {
+  let best = null, bestScore = -1;
+  races.forEach(r => {
+    const pick = topPickPerRace(r.id);
+    if (pick && pick.score > bestScore) {
+      bestScore = pick.score;
+      best = { ...pick, race: r };
+    }
+  });
+  return best;
+}
 
 // ── Navigation ────────────────────────────────────────────────
-document.querySelectorAll('nav button').forEach(btn => {
+document.querySelectorAll('.tab').forEach(btn => {
   btn.addEventListener('click', () => {
-    const tab = btn.dataset.tab;
-    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
     btn.classList.add('active');
-    document.getElementById(tab).classList.add('active');
-    if (tab === 'odds') renderOdds();
-    if (tab === 'form') renderFormSelect();
+    document.getElementById(btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'odds') renderOdds();
   });
 });
 
-// ── Load data ─────────────────────────────────────────────────
+// ── Load ──────────────────────────────────────────────────────
 async function loadAll() {
   try {
     const [r, f, fm] = await Promise.all([
-      fetch(`${BASE}/data/races.json`).then(x => x.json()),
-      fetch(`${BASE}/data/fields.json`).then(x => x.json()),
-      fetch(`${BASE}/data/form.json`).then(x => x.json()),
+      fetch('./data/races.json').then(x => x.json()),
+      fetch('./data/fields.json').then(x => x.json()),
+      fetch('./data/form.json').then(x => x.json()),
     ]);
-    races = r;
-    fields = f;
-    form = fm;
-    renderSchedule();
-    renderFields();
+    races = r; fields = f; formData = fm;
+    renderAll();
   } catch (e) {
-    document.getElementById('schedule').innerHTML = '<p class="loading">Could not load data.</p>';
+    document.getElementById('races-list').textContent = 'Could not load data.';
     console.error(e);
   }
 }
 
-// ── Schedule ──────────────────────────────────────────────────
-function renderSchedule() {
-  const el = document.getElementById('schedule');
-  el.innerHTML = races.map(r => `
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">R${r.id} · ${r.name}</div>
-          <div class="card-meta">${r.track} · ${r.distance} <span class="card-badge">${r.class}</span></div>
+function renderAll() {
+  renderBestBet();
+  renderRaces();
+  renderFields();
+  renderOdds();
+  renderFormSelect();
+  renderNews();
+}
+
+// ── Countdown ─────────────────────────────────────────────────
+function updateCountdown() {
+  if (!races.length) return;
+  const now = new Date();
+  const raceDay = new Date('2026-12-26');
+  raceDay.setFullYear(now.getFullYear(), now.getMonth(), now.getDate()); // demo: use today
+
+  let nextRace = null;
+  for (const r of races) {
+    const [h, m] = r.time.split(':').map(Number);
+    const raceTime = new Date(now);
+    raceTime.setHours(h, m, 0, 0);
+    if (raceTime > now) { nextRace = { race: r, time: raceTime }; break; }
+  }
+
+  const el = document.getElementById('countdown');
+  const raceEl = document.getElementById('countdown-race');
+  if (!nextRace) {
+    el.textContent = 'Racing complete';
+    raceEl.textContent = 'All races done for today';
+    return;
+  }
+
+  const diff = Math.max(0, nextRace.time - now);
+  const hh = Math.floor(diff / 3600000);
+  const mm = Math.floor((diff % 3600000) / 60000);
+  const ss = Math.floor((diff % 60000) / 1000);
+  el.textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  raceEl.textContent = `Race ${nextRace.race.id} · ${nextRace.race.time}`;
+}
+setInterval(updateCountdown, 1000);
+
+// ── Best Bet ──────────────────────────────────────────────────
+function renderBestBet() {
+  const pick = bestBetOfDay();
+  if (!pick) return;
+  const bt = betType(pick.odds, pick.score);
+  document.getElementById('bb-horse').textContent = pick.name;
+  document.getElementById('bb-meta').textContent =
+    `Race ${pick.race.id} · ${pick.race.name} · ${pick.race.time} · Barrier ${pick.barrier}`;
+  document.getElementById('bb-reason').innerHTML =
+    `${bt.desc} Score: ${pick.score}/100`;
+  document.getElementById('bb-odds').innerHTML =
+    `$${pick.odds.toFixed(2)} WIN &nbsp;·&nbsp; <span style="font-size:12px;opacity:0.8">Bet type: <span style="color:${bt.color}">${bt.label}</span></span>`;
+}
+
+// ── Races ─────────────────────────────────────────────────────
+function renderRaces() {
+  const el = document.getElementById('races-list');
+  const now = new Date();
+  let nextMarked = false;
+
+  el.innerHTML = races.map(r => {
+    const [h, m] = r.time.split(':').map(Number);
+    const rt = new Date(); rt.setHours(h, m, 0, 0);
+    const isNext = !nextMarked && rt > now;
+    if (isNext) nextMarked = true;
+
+    return `
+      <div class="race-card${isNext ? ' race-card--next' : ''}">
+        <div class="race-card-header" onclick="toggleCard(this)">
+          <div class="race-num">R${r.id}</div>
+          <div class="race-info">
+            <div class="race-name">${r.name}${isNext ? '<span class="race-next-badge">NEXT</span>' : ''}</div>
+            <div class="race-sub">${r.distance} · ${r.track} <span class="badge">${r.class}</span></div>
+          </div>
+          <div class="race-time">${r.time}</div>
+          <span class="chevron">▾</span>
         </div>
-        <div class="card-time">${r.time}</div>
-      </div>
-    </div>
-  `).join('');
+        <div class="collapsible-body">
+          ${renderRunnerRows(r.id, true)}
+        </div>
+      </div>`;
+  }).join('');
 }
 
 // ── Fields ────────────────────────────────────────────────────
 function renderFields() {
-  const el = document.getElementById('fields');
-  el.innerHTML = races.map(r => {
-    const runners = fields[r.id] || [];
-    const rows = runners.map(h => `
-      <tr>
-        <td class="runner-no">${h.no}</td>
-        <td>
-          <div class="runner-name">${h.name}</div>
-          <div class="runner-detail">${h.jockey} · ${h.trainer} · ${h.weight}kg · B${h.barrier}</div>
-        </td>
-        <td class="odds-win">$${h.odds.toFixed(2)}<br><span class="odds-place">$${h.place_odds.toFixed(2)}</span></td>
-      </tr>
-    `).join('');
-    return `
-      <div class="card">
-        <div class="card-header" onclick="toggleCard(this)">
-          <div>
-            <div class="card-title">R${r.id} · ${r.name}</div>
-            <div class="card-meta">${r.time} · ${r.distance} · ${runners.length} runners</div>
-          </div>
-          <span class="chevron">▼</span>
+  const el = document.getElementById('fields-list');
+  el.innerHTML = races.map(r => `
+    <div class="race-card">
+      <div class="race-card-header" onclick="toggleCard(this)">
+        <div class="race-num">R${r.id}</div>
+        <div class="race-info">
+          <div class="race-name">${r.name}</div>
+          <div class="race-sub">${r.time} · ${r.distance} · ${(fields[r.id]||[]).length} runners</div>
         </div>
-        <div class="card-body">
-          <table class="runner-table">
-            <thead><tr><th>#</th><th>Horse / Jockey / Trainer</th><th style="text-align:right">Win / Pl</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>
+        <span class="chevron">▾</span>
       </div>
-    `;
+      <div class="collapsible-body">
+        ${renderRunnerRows(r.id, false)}
+      </div>
+    </div>`).join('');
+}
+
+function renderRunnerRows(raceId, compact) {
+  const runners = fields[raceId] || [];
+  if (!runners.length) return '<p style="padding:12px;color:var(--muted);font-size:13px">No runners loaded.</p>';
+
+  const sortedRunners = [...runners].sort((a, b) => a.odds - b.odds);
+  const favNo = sortedRunners[0].no;
+
+  // Score all runners
+  const scored = runners.map(h => ({
+    ...h,
+    score: scoreHorse(h, formData[h.name] || []),
+    bt: betType(h.odds, scoreHorse(h, formData[h.name] || []))
+  }));
+  const topPickNo = scored.reduce((a, b) => b.score > a.score ? b : a).no;
+
+  const rows = scored.map(h => {
+    const isFav = h.no === favNo;
+    const isPick = h.no === topPickNo;
+    const scoreWidth = h.score;
+
+    return `
+      <tr>
+        <td class="r-num">${h.no}</td>
+        <td>
+          <div class="r-name">
+            ${h.name}
+            ${isFav ? '<span class="fav-badge">FAV</span>' : ''}
+            ${isPick && !isFav ? '<span class="pick-badge">PICK</span>' : ''}
+          </div>
+          <div class="r-detail">B${h.barrier} · ${h.jockey} · ${h.trainer}</div>
+          ${!compact ? `
+          <div class="rating-wrap">
+            <div class="rating-bar"><div class="rating-fill" style="width:${scoreWidth}%"></div></div>
+            <span class="rating-score">${h.score}</span>
+          </div>
+          <div style="margin-top:3px">
+            <span style="font-size:10px;font-weight:700;color:${h.bt.color};background:${h.bt.color}18;padding:2px 6px;border-radius:4px">${h.bt.label}</span>
+          </div>` : ''}
+        </td>
+        <td class="r-odds">
+          <span class="odds-win">$${h.odds.toFixed(2)}</span>
+          <span class="odds-pl">Pl $${h.place_odds.toFixed(2)}</span>
+        </td>
+      </tr>`;
   }).join('');
+
+  return `
+    <table class="runner-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Horse</th>
+          <th style="text-align:right">Win / Pl</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
 }
 
 // ── Odds ──────────────────────────────────────────────────────
 function renderOdds() {
-  const el = document.getElementById('odds');
-  oddsLastUpdated = new Date();
-  const timeStr = oddsLastUpdated.toLocaleTimeString('en-NZ', { hour: '2-digit', minute: '2-digit' });
+  const el = document.getElementById('odds-list');
+  const now = new Date();
+  document.getElementById('odds-time').textContent =
+    'Updated ' + now.toLocaleTimeString('en-NZ', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-  const cards = races.map(r => {
-    const runners = fields[r.id] || [];
-    // Simulate small fluctuation for demo
-    const rows = runners.map(h => {
-      const fluctuation = (Math.random() * 0.4 - 0.2);
-      const odds = Math.max(1.01, h.odds + fluctuation);
-      return `
-        <tr>
-          <td class="runner-no">${h.no}</td>
-          <td class="runner-name">${h.name}</td>
-          <td class="odds-win">$${odds.toFixed(2)}</td>
-        </tr>
-      `;
-    }).join('');
+  el.innerHTML = races.map(r => {
+    const runners = (fields[r.id] || []).map(h => {
+      const fluctuation = (Math.random() * 0.3 - 0.15);
+      const liveOdds = Math.max(1.01, h.odds + fluctuation);
+      const livePlace = Math.max(1.01, h.place_odds + fluctuation * 0.3);
+      const isFav = h.no === [...(fields[r.id]||[])].sort((a,b) => a.odds-b.odds)[0].no;
+      const score = scoreHorse(h, formData[h.name] || []);
+      const bt = betType(liveOdds, score);
+      return { ...h, liveOdds, livePlace, isFav, bt, score };
+    });
+
+    const rows = runners.sort((a,b) => a.liveOdds - b.liveOdds).map(h => `
+      <tr>
+        <td class="r-num">${h.no}</td>
+        <td>
+          <div class="r-name">${h.name}${h.isFav ? '<span class="fav-badge">FAV</span>' : ''}</div>
+          <span style="font-size:10px;font-weight:700;color:${h.bt.color};background:${h.bt.color}18;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:3px">${h.bt.label}</span>
+        </td>
+        <td class="r-odds">
+          <span class="odds-win">$${h.liveOdds.toFixed(2)}</span>
+          <span class="odds-pl">Pl $${h.livePlace.toFixed(2)}</span>
+        </td>
+      </tr>`).join('');
+
     return `
-      <div class="card">
-        <div class="card-header" onclick="toggleCard(this)">
-          <div>
-            <div class="card-title">R${r.id} · ${r.name}</div>
-            <div class="card-meta">${r.time} · ${r.distance}</div>
+      <div class="race-card">
+        <div class="race-card-header" onclick="toggleCard(this)">
+          <div class="race-num">R${r.id}</div>
+          <div class="race-info">
+            <div class="race-name">${r.name}</div>
+            <div class="race-sub">${r.time} · ${r.distance}</div>
           </div>
-          <span class="chevron">▼</span>
+          <span class="chevron">▾</span>
         </div>
-        <div class="card-body">
+        <div class="collapsible-body">
           <table class="runner-table">
-            <thead><tr><th>#</th><th>Horse</th><th style="text-align:right">Win</th></tr></thead>
+            <thead><tr><th>#</th><th>Horse / Bet Type</th><th style="text-align:right">Win / Pl</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
-      </div>
-    `;
+      </div>`;
   }).join('');
-
-  el.innerHTML = `
-    <div class="refresh-bar">
-      <span>Updated ${timeStr}</span>
-      <button class="refresh-btn" onclick="renderOdds()">↻ Refresh</button>
-    </div>
-    ${cards}
-  `;
 }
 
-// ── Form / Past Performance ───────────────────────────────────
+// ── Form ──────────────────────────────────────────────────────
 function renderFormSelect() {
-  const el = document.getElementById('form');
-  const allHorses = Object.keys(form).sort();
-  if (!allHorses.length) {
-    el.innerHTML = '<p class="loading">No form data available.</p>';
-    return;
-  }
-  const options = allHorses.map(h => `<option value="${h}">${h}</option>`).join('');
-  el.innerHTML = `
-    <div class="horse-select-wrap">
-      <select id="horse-picker" onchange="renderHorseForm(this.value)">
-        <option value="">— Select a horse —</option>
-        ${options}
-      </select>
-    </div>
-    <div id="horse-form-output"></div>
-  `;
+  const picker = document.getElementById('horse-picker');
+  const allHorses = Object.keys(formData).sort();
+  allHorses.forEach(h => {
+    const opt = document.createElement('option');
+    opt.value = h; opt.textContent = h;
+    picker.appendChild(opt);
+  });
 }
 
 function renderHorseForm(horse) {
-  const el = document.getElementById('horse-form-output');
+  const el = document.getElementById('form-output');
   if (!horse) { el.innerHTML = ''; return; }
-  const runs = form[horse] || [];
-  if (!runs.length) { el.innerHTML = '<p class="loading">No form on record.</p>'; return; }
+  const runs = formData[horse] || [];
+  if (!runs.length) { el.innerHTML = '<p class="loading-state">No form on record.</p>'; return; }
 
   const rows = runs.map(r => {
-    const posClass = r.pos === 1 ? 'pos-1' : r.pos === 2 ? 'pos-2' : r.pos === 3 ? 'pos-3' : 'pos-other';
+    const cls = r.pos === 1 ? 'p1' : r.pos === 2 ? 'p2' : r.pos === 3 ? 'p3' : 'p4';
     return `
-      <div class="form-row">
-        <span class="form-pos ${posClass}">${r.pos}</span>
+      <div class="form-run">
+        <div class="form-pos-pill ${cls}">${r.pos}</div>
         <div class="form-info">
           <div class="form-track">${r.track} · ${r.dist}</div>
-          <div class="form-date">${r.date} · ${r.jockey}</div>
+          <div class="form-sub">${r.date} · ${r.jockey}</div>
         </div>
-        <span class="form-margin">${r.margin}</span>
-      </div>
-    `;
+        <div class="form-margin">${r.margin}</div>
+      </div>`;
   }).join('');
 
-  el.innerHTML = `
-    <div class="card">
-      <div class="card-header" style="cursor:default">
+  // Find this horse in fields to show score + bet type
+  let horseData = null;
+  for (const rid of Object.keys(fields)) {
+    const found = fields[rid].find(h => h.name === horse);
+    if (found) { horseData = found; break; }
+  }
+
+  const scoreHtml = horseData ? (() => {
+    const s = scoreHorse(horseData, runs);
+    const bt = betType(horseData.odds, s);
+    return `
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border)">
         <div>
-          <div class="card-title">${horse}</div>
-          <div class="card-meta">Last ${runs.length} starts</div>
+          <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:0.8px;text-transform:uppercase">Form Score</div>
+          <div style="font-size:22px;font-weight:800;color:var(--gold)">${s}<span style="font-size:13px;color:var(--muted)">/100</span></div>
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:0.8px;text-transform:uppercase">Suggested Bet</div>
+          <div style="margin-top:3px">
+            <span style="font-size:13px;font-weight:800;color:${bt.color};background:${bt.color}18;padding:3px 10px;border-radius:6px">${bt.label}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">${bt.desc}</div>
+        </div>
+      </div>`;
+  })() : '';
+
+  el.innerHTML = `
+    <div class="race-card">
+      <div class="race-card-header" style="cursor:default">
+        <div class="race-info">
+          <div class="race-name">${horse}</div>
+          <div class="race-sub">Last ${runs.length} starts</div>
         </div>
       </div>
-      <div class="card-body open">${rows}</div>
-    </div>
-  `;
+      <div class="collapsible-body open">
+        ${scoreHtml}
+        ${rows}
+      </div>
+    </div>`;
 }
 
 // ── News ──────────────────────────────────────────────────────
 function renderNews() {
   const items = [
-    {
-      title: "Verry Elleegant dominant in final Ellerslie trial",
-      body: "The champion mare worked brilliantly over 1400m this week, with trainer Peter Clouston confident of a big run on Boxing Day.",
-      link: "https://www.tab.co.nz/racing"
-    },
-    {
-      title: "Sacred Elixir firming favourite for the Group 3",
-      body: "Market support has pushed Sacred Elixir into $2.20 after a stunning trial win at Te Rapa. Bosson retains the ride.",
-      link: "https://www.loveracing.nz"
-    },
-    {
-      title: "Ellerslie Boxing Day preview: Tips and analysis",
-      body: "Eight races on the card. The highlight is Race 5 — the Ellerslie Classic over 2400m. Watch for Ethereal Star fresh from an Australian prep.",
-      link: "https://www.loveracing.nz"
-    },
-    {
-      title: "Scratching alert: check TAB for late changes",
-      body: "Trainers have until 9am Boxing Day to scratch. Check the official TAB site for any late changes to the fields.",
-      link: "https://www.tab.co.nz/racing"
-    }
+    { tag: 'TIP', title: 'Verry Elleegant dominant in final trial', body: 'The champion mare worked brilliantly over 1400m. Trainer Pete Clouston confident of a big Boxing Day run. Suggested bet: WIN.', link: 'https://www.tab.co.nz/racing' },
+    { tag: 'MARKET', title: 'Sacred Elixir firming — now $2.20', body: 'Strong market support after a stunning Te Rapa trial win. Bosson retains the ride for the Group 3. Each way value at current odds.', link: 'https://www.loveracing.nz' },
+    { tag: 'PREVIEW', title: 'Boxing Day tips: full race analysis', body: 'Eight races on the card. Race 5 is the highlight — the Ellerslie Classic 2400m. Watch Ethereal Star fresh from an Australian prep.', link: 'https://www.loveracing.nz' },
+    { tag: 'ALERT', title: 'Scratching deadline: 9am Boxing Day', body: 'Trainers can scratch until 9am. Check TAB NZ for any late changes to the fields before placing bets.', link: 'https://www.tab.co.nz/racing' },
   ];
 
-  document.getElementById('news').innerHTML = items.map(i => `
-    <div class="news-card">
-      <h3>${i.title}</h3>
-      <p>${i.body}</p>
-      <a href="${i.link}" target="_blank" rel="noopener">Read more →</a>
-    </div>
-  `).join('');
+  document.getElementById('news-list').innerHTML = items.map(i => `
+    <div class="news-item">
+      <div class="news-tag">${i.tag}</div>
+      <div class="news-title">${i.title}</div>
+      <div class="news-body">${i.body}</div>
+      <a class="news-link" href="${i.link}" target="_blank" rel="noopener noreferrer">Read more →</a>
+    </div>`).join('');
 }
 
-// ── Helpers ───────────────────────────────────────────────────
+// ── Toggle ────────────────────────────────────────────────────
 function toggleCard(header) {
   const body = header.nextElementSibling;
-  const chevron = header.querySelector('.chevron');
+  const chev = header.querySelector('.chevron');
+  if (!body) return;
   body.classList.toggle('open');
-  chevron.classList.toggle('open');
+  if (chev) chev.classList.toggle('open');
 }
 
 // ── Init ──────────────────────────────────────────────────────
 loadAll();
-renderNews();
