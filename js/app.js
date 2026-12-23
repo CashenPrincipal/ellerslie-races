@@ -1,8 +1,9 @@
 // Ellerslie Boxing Day Races 2026 — app.js
 
 let races = [], fields = {}, formData = {};
-let liveOdds = null;   // populated from live-odds.json if available
-let oddsMeta = null;   // { updated, source }
+let liveOdds = null;
+let oddsMeta = null;
+let tipsData = [];
 
 // ── Scoring algorithm ─────────────────────────────────────────
 // Score each horse 0–100 from odds + recent form
@@ -82,6 +83,9 @@ async function loadAll() {
       fetch('./data/form.json').then(x => x.json()),
     ]);
     races = r; fields = f; formData = fm;
+
+    // Load tips once — silently ignore if missing
+    try { tipsData = await fetch('./data/tips.json').then(x => x.json()); } catch (_) {}
 
     // Try to load live odds — silently fall back to mock if missing
     try {
@@ -535,6 +539,14 @@ function renderBets() {
           ${winCard}
           ${placeCard}
           ${trifectaCard}
+          ${(() => {
+            const tip = tipsData.find(t => t.race === r.id);
+            if (!tip) return '';
+            return `<div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:11px 13px;margin-top:4px">
+              <div style="font-size:9px;font-weight:800;letter-spacing:1.2px;color:var(--muted);margin-bottom:5px">💬 TIP · ${tip.source}</div>
+              <div style="font-size:13px;color:var(--text);line-height:1.5">${tip.tip}</div>
+            </div>`;
+          })()}
         </div>
       </div>`;
   }).join('');
